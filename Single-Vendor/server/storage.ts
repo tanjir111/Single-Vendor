@@ -256,8 +256,13 @@ export class DatabaseStorage implements IStorage {
     if (userId) {
       return await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
     }
-    // Admin gets all
-    return await db.select().from(orders).orderBy(desc(orders.createdAt));
+    // Admin gets all with user info
+    return await db.query.orders.findMany({
+      with: {
+        user: true,
+      },
+      orderBy: [desc(orders.createdAt)],
+    }) as any;
   }
 
   async updateOrderStatus(id: number, status: string): Promise<Order> {

@@ -227,6 +227,7 @@ export default function Admin() {
                   <TableRow>
                     <TableHead>Order ID</TableHead>
                     <TableHead>Customer</TableHead>
+                    <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Total</TableHead>
                     <TableHead>Status</TableHead>
@@ -237,7 +238,8 @@ export default function Admin() {
                   {filteredOrders?.map((order) => (
                     <TableRow key={order.id}>
                       <TableCell>#{order.id}</TableCell>
-                      <TableCell>{order.address}</TableCell>
+                      <TableCell>{order.guestName || "User"}</TableCell>
+                      <TableCell className="max-w-[150px] truncate">{order.guestEmail || (order as any).user?.email || "N/A"}</TableCell>
                       <TableCell>{order.phone}</TableCell>
                       <TableCell>${order.totalPrice}</TableCell>
                       <TableCell>
