@@ -1,0 +1,157 @@
+You are a senior full-stack engineer.
+Build a **Single Vendor E-commerce Web App** using a clean, fast, MVP-first approach (“vibe coding”).
+
+## Product Summary
+
+A single seller sells multiple types of products (physical/digital/services) through one online store. Focus on core functionality first. Avoid overengineering.
+
+## Build Philosophy
+
+* Ship fast, iterate later
+* Clean, readable code
+* Features > perfection
+* Mobile-first UI
+* Scalable structure without premature optimization
+
+---
+
+## Core Feature Scope (MVP = 100 points)
+
+### 1. Authentication (10/100)
+
+* Email + password authentication
+* Guest checkout allowed
+* Session-based auth is acceptable
+
+### 2. Product Browsing (20/100)
+
+* Product listing page
+* Category-based filtering
+* Search by keyword
+* Sort by price and newest
+
+### 3. Product Details (10/100)
+
+* Product image gallery
+* Price & discount display
+* Stock availability
+
+### 4. Cart (15/100)
+
+* Add/remove products
+* Update quantity
+* Persist cart for logged-in users
+
+### 5. Checkout (15/100)
+
+* Shipping address form
+* Order summary
+* Payment method selection
+
+### 6. Payment (10/100)
+
+* Cash on Delivery (required)
+* Online payment system should be pluggable (mock allowed)
+
+### 7. Orders (10/100)
+
+* Order placement
+* Order confirmation page
+* Order status tracking
+
+### 8. Admin Control (10/100)
+
+* Admin dashboard
+* CRUD products
+* Update stock quantity
+* Update order status
+
+---
+
+## Required Pages
+
+### Public
+
+* Home
+* Product Listing
+* Product Details
+* Cart
+* Checkout
+* Login / Register
+
+### User
+
+* Profile
+* Order History
+* Order Details
+
+### Admin
+
+* Dashboard
+* Products
+* Categories
+* Orders
+* Inventory
+
+---
+
+## Data Models (Minimum)
+
+### Product
+
+* id
+* name
+* description
+* price
+* discount_price (optional)
+* images[]
+* category_id
+* stock_quantity
+* product_type (physical | digital | service)
+* status (active | inactive)
+
+### Category
+
+* id
+* name
+* parent_id (nullable)
+
+### Order
+
+* id
+* user_id
+* total_price
+* payment_method
+* payment_status
+* order_status
+* created_at
+
+---
+
+## Non-Functional Requirements
+
+* Mobile-first responsive UI
+* Page load under 3 seconds
+* Secure authentication
+* SEO-friendly routes
+
+---
+
+## Tech Constraints (Flexible)
+
+* Use a modern full-stack setup suitable for Replit
+* You may choose React/Vue or server-rendered templates
+* Use a relational database
+* Keep the architecture simple and readable
+
+---
+
+## Output Expectations
+
+* Working end-to-end MVP
+* Clear folder structure
+* Seed data for products and categories
+* Comments where logic is important
+* App should run immediately in Replit
+
+Build the app step by step, starting from project setup, then authentication, then core features in MVP order.

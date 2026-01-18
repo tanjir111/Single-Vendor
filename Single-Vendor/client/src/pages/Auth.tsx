@@ -1,0 +1,110 @@
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { insertUserSchema } from "@shared/schema";
+
+// Login Schema
+const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+// Register Schema extends insertUserSchema but we use it directly
+// We need to add a confirm password field for frontend validation usually, 
+// but for simplicity matching backend schema here.
+
+export default function Auth() {
+  const [activeTab, setActiveTab] = useState("login");
+  const { loginMutation, registerMutation, user } = useAuth();
+  const [, setLocation] = useLocation();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (user) {
+      setLocation("/");
+    }
+  }, [user, setLocation]);
+
+  if (user) return null;
+
+  const LoginForm = () => {
+    const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof loginSchema>>({
+      resolver: zodResolver(loginSchema),
+    });
+
+    return (
+      <form onSubmit={handleSubmit((data) => loginMutation.mutate(data))} className="space-y-4 py-4">
+        <div className="space-y-2">
+          <Label htmlFor="login-username">Username</Label>
+          <Input id="login-username" {...register("username")} />
+          {errors.username && <p className="text-sm text-destructive">{errors.username.message}</p>}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="login-password">Password</Label>
+          <Input id="login-password" type="password" {...register("password")} />
+          {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+        </div>
+        <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
+          {loginMutation.isPending ? "Logging in..." : "Login"}
+        </Button>
+      </form>
+    );
+  };
+
+  const RegisterForm = () => {
+    const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof insertUserSchema>>({
+      resolver: zodResolver(insertUserSchema),
+    });
+
+    return (
+      <form onSubmit={handleSubmit((data) => registerMutation.mutate(data))} className="space-y-4 py-4">
+        <div className="space-y-2">
+          <Label htmlFor="register-username">Username</Label>
+          <Input id="register-username" {...register("username")} />
+          {errors.username && <p className="text-sm text-destructive">{errors.username.message}</p>}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="register-password">Password</Label>
+          <Input id="register-password" type="password" {...register("password")} />
+          {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+        </div>
+        <Button type="submit" className="w-full" disabled={registerMutation.isPending}>
+          {registerMutation.isPending ? "Creating account..." : "Create Account"}
+        </Button>
+      </form>
+    );
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-secondary/30 px-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-display">Welcome to Lumina</CardTitle>
+          <CardDescription>Login or create an account to continue shopping</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="w-full grid grid-cols-2">
+              <TabsTrigger value="login">Login</TabsTrigger>
+              <TabsTrigger value="register">Register</TabsTrigger>
+            </TabsList>
+            <TabsContent value="login">
+              <LoginForm />
+            </TabsContent>
+            <TabsContent value="register">
+              <RegisterForm />
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
