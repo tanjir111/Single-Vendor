@@ -107,7 +107,18 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
 
 // === ZOD SCHEMAS ===
 
-export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
+export const insertUserSchema = createInsertSchema(users).omit({ 
+  id: true, 
+  createdAt: true,
+  isVerified: true,
+  verificationToken: true,
+  resetToken: true,
+  resetTokenExpiry: true,
+  loginAttempts: true,
+  lockUntil: true
+}).extend({
+  email: z.string().email("Invalid email address"),
+});
 export const insertCategorySchema = createInsertSchema(categories).omit({ id: true });
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true });
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true });

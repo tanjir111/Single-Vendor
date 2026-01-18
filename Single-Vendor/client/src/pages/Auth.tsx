@@ -72,6 +72,11 @@ export default function Auth() {
           {errors.username && <p className="text-sm text-destructive">{errors.username.message}</p>}
         </div>
         <div className="space-y-2">
+          <Label htmlFor="register-email">Email</Label>
+          <Input id="register-email" type="email" {...register("email")} />
+          {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+        </div>
+        <div className="space-y-2">
           <Label htmlFor="register-password">Password</Label>
           <Input id="register-password" type="password" {...register("password")} />
           {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
