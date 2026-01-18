@@ -1,17 +1,32 @@
 import { useOrders, useCancelOrder } from "@/hooks/use-orders";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
-import { Loader2, Package, XCircle } from "lucide-react";
+import { Loader2, Package, XCircle, Key } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
 import { format } from "date-fns";
+import { useState } from "react";
 
 export default function Profile() {
   const { user, isLoading: authLoading } = useAuth();
   const { data: orders, isLoading: ordersLoading } = useOrders();
   const cancelOrder = useCancelOrder();
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm({
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: ""
+    }
+  });
 
   if (authLoading) return null;
 
@@ -19,6 +34,32 @@ export default function Profile() {
     setLocation("/auth");
     return null;
   }
+
+  const onChangePassword = async (data: any) => {
+    if (data.newPassword !== data.confirmPassword) {
+      toast({ title: "Error", description: "Passwords do not match", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (res.ok) {
+        toast({ title: "Success", description: "Password changed successfully" });
+        setIsChangingPassword(false);
+        reset();
+      } else {
+        const error = await res.json();
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+      }
+    } catch (err) {
+      toast({ title: "Error", description: "An unexpected error occurred", variant: "destructive" });
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch(status) {
@@ -42,7 +83,7 @@ export default function Profile() {
         <p className="text-muted-foreground mb-10">Welcome back, {user.username}</p>
 
         <div className="grid lg:grid-cols-4 gap-8">
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-6">
              <Card>
                <CardHeader>
                  <CardTitle>Account Details</CardTitle>
@@ -57,8 +98,44 @@ export default function Profile() {
                      <p className="text-xs text-muted-foreground">Member since {new Date().getFullYear()}</p>
                    </div>
                  </div>
+                 <Button 
+                   variant="outline" 
+                   className="w-full gap-2" 
+                   onClick={() => setIsChangingPassword(!isChangingPassword)}
+                 >
+                   <Key className="h-4 w-4" />
+                   {isChangingPassword ? "Cancel" : "Change Password"}
+                 </Button>
                </CardContent>
              </Card>
+
+             {isChangingPassword && (
+               <Card>
+                 <CardHeader>
+                   <CardTitle className="text-lg">Change Password</CardTitle>
+                   <CardDescription>Update your account security</CardDescription>
+                 </CardHeader>
+                 <CardContent>
+                   <form onSubmit={handleSubmit(onChangePassword)} className="space-y-4">
+                     <div className="space-y-2">
+                       <Label>Current Password</Label>
+                       <Input type="password" {...register("currentPassword")} required />
+                     </div>
+                     <div className="space-y-2">
+                       <Label>New Password</Label>
+                       <Input type="password" {...register("newPassword")} required />
+                     </div>
+                     <div className="space-y-2">
+                       <Label>Confirm New Password</Label>
+                       <Input type="password" {...register("confirmPassword")} required />
+                     </div>
+                     <Button type="submit" className="w-full" disabled={isSubmitting}>
+                       {isSubmitting ? "Updating..." : "Update Password"}
+                     </Button>
+                   </form>
+                 </CardContent>
+               </Card>
+             )}
           </div>
 
           <div className="lg:col-span-3">

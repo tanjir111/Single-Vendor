@@ -54,6 +54,25 @@ export async function registerRoutes(
     res.json({ message: "If that email exists, a reset link has been sent" });
   });
 
+  app.post("/api/change-password", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const { currentPassword, newPassword } = req.body;
+    
+    if (newPassword.length < 8) {
+      return res.status(400).json({ message: "New password must be at least 8 characters" });
+    }
+
+    const user = req.user as any;
+    const isValid = await bcrypt.compare(currentPassword, user.password);
+    if (!isValid) {
+      return res.status(400).json({ message: "Incorrect current password" });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await storage.updateUser(user.id, { password: hashedPassword });
+    res.json({ message: "Password changed successfully" });
+  });
+
   // Products
   app.get(api.products.list.path, async (req, res) => {
     const products = await storage.getProducts(req.query as any);
