@@ -116,7 +116,7 @@ export function setupAuth(app: Express) {
         isAdmin: false,
         isVerified: false,
         verificationToken,
-      });
+      } as any);
 
       // Send verification email (logic will be in routes or a utility)
       // For now, we'll log it for development
