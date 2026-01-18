@@ -19,7 +19,12 @@ export interface IStorage {
   // Auth & User
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByToken(token: string, type: "verification" | "reset"): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  incrementLoginAttempts(userId: number): Promise<void>;
+  resetLoginAttempts(userId: number): Promise<void>;
+  updateUser(id: number, updates: Partial<User>): Promise<User>;
   
   // Products
   getProducts(query?: { search?: string; categoryId?: string; sort?: string }): Promise<Product[]>;
@@ -70,9 +75,45 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async getUserByToken(token: string, type: "verification" | "reset"): Promise<User | undefined> {
+    const field = type === "verification" ? users.verificationToken : users.resetToken;
+    const [user] = await db.select().from(users).where(eq(field, token));
+    return user;
+  }
+
   async createUser(user: InsertUser): Promise<User> {
     const [newUser] = await db.insert(users).values(user).returning();
     return newUser;
+  }
+
+  async incrementLoginAttempts(userId: number): Promise<void> {
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    if (!user) return;
+
+    const attempts = user.loginAttempts + 1;
+    const updates: any = { loginAttempts: attempts };
+
+    if (attempts >= 5) {
+      const lockUntil = new Date();
+      lockUntil.setMinutes(lockUntil.getMinutes() + 15);
+      updates.lockUntil = lockUntil;
+    }
+
+    await db.update(users).set(updates).where(eq(users.id, userId));
+  }
+
+  async resetLoginAttempts(userId: number): Promise<void> {
+    await db.update(users).set({ loginAttempts: 0, lockUntil: null }).where(eq(users.id, userId));
+  }
+
+  async updateUser(id: number, updates: Partial<User>): Promise<User> {
+    const [updated] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
+    return updated;
   }
 
   async getProducts(query?: { search?: string; categoryId?: string; sort?: string }): Promise<Product[]> {

@@ -1,9 +1,11 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import crypto from "crypto";
+import bcrypt from "bcryptjs";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -11,6 +13,46 @@ export async function registerRoutes(
 ): Promise<Server> {
   // Setup Auth (Passport)
   setupAuth(app);
+
+  // RBAC Middleware
+  const isAdmin = (req: Request, res: Response, next: NextFunction) => {
+    if (req.isAuthenticated() && (req.user as any).isAdmin) {
+      return next();
+    }
+    res.status(403).json({ message: "Admin access required" });
+  };
+
+  const isVerified = (req: Request, res: Response, next: NextFunction) => {
+    if (req.isAuthenticated() && (req.user as any).isVerified) {
+      return next();
+    }
+    res.status(403).json({ message: "Email verification required" });
+  };
+
+  // Auth Extras
+  app.post("/api/verify-email", async (req, res) => {
+    const { token } = req.body;
+    const [user] = await storage.getUserByToken(token, "verification"); // Need to implement helper or query directly
+    if (!user) return res.status(400).json({ message: "Invalid or expired token" });
+
+    await storage.updateUser(user.id, { isVerified: true, verificationToken: null });
+    res.json({ message: "Email verified successfully" });
+  });
+
+  app.post("/api/forgot-password", async (req, res) => {
+    const { email } = req.body;
+    const user = await storage.getUserByEmail(email); // Need helper
+    if (!user) return res.json({ message: "If that email exists, a reset link has been sent" });
+
+    const token = crypto.randomBytes(32).toString("hex");
+    const expiry = new Date();
+    expiry.setHours(expiry.getHours() + 1);
+
+    await storage.updateUser(user.id, { resetToken: token, resetTokenExpiry: expiry });
+    // In real app, send email with token
+    console.log(`Password reset token for ${email}: ${token}`);
+    res.json({ message: "If that email exists, a reset link has been sent" });
+  });
 
   // Products
   app.get(api.products.list.path, async (req, res) => {
@@ -24,8 +66,7 @@ export async function registerRoutes(
     res.json(product);
   });
 
-  app.post(api.products.create.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.status(401).json({ message: "Unauthorized" });
+  app.post(api.products.create.path, isAdmin, async (req, res) => {
     try {
       const input = api.products.create.input.parse(req.body);
       const product = await storage.createProduct(input);
@@ -35,8 +76,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch(api.products.update.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.status(401).json({ message: "Unauthorized" });
+  app.patch(api.products.update.path, isAdmin, async (req, res) => {
     try {
       const input = api.products.update.input.parse(req.body);
       const product = await storage.updateProduct(parseInt(req.params.id), input);
@@ -46,8 +86,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete(api.products.delete.path, async (req, res) => {
-    if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.status(401).json({ message: "Unauthorized" });
+  app.delete(api.products.delete.path, isAdmin, async (req, res) => {
     await storage.deleteProduct(parseInt(req.params.id));
     res.status(204).send();
   });
@@ -151,8 +190,7 @@ export async function registerRoutes(
     res.json(order);
   });
   
-  app.patch(api.orders.updateStatus.path, async (req, res) => {
-     if (!req.isAuthenticated() || !(req.user as any).isAdmin) return res.status(401).json({ message: "Unauthorized" });
+  app.patch(api.orders.updateStatus.path, isAdmin, async (req, res) => {
      const input = api.orders.updateStatus.input.parse(req.body);
      const order = await storage.updateOrderStatus(parseInt(req.params.id), input.status);
      res.json(order);
@@ -181,18 +219,20 @@ export async function registerRoutes(
   });
 
   // Seed Data
-  await seed();
+  await seed().catch(console.error);
 
   return httpServer;
 }
 
 async function seed() {
-  const users = await storage.getUserByUsername("admin");
-  if (!users) {
+  const admin = await storage.getUserByUsername("admin");
+  if (!admin) {
     console.log("Seeding database...");
+    const hashedPassword = await bcrypt.hash("password123", 10);
     await storage.createUser({
       username: "admin",
-      password: "password123", // In real app, hash this!
+      email: "admin@example.com",
+      password: hashedPassword,
       isAdmin: true,
     });
     
