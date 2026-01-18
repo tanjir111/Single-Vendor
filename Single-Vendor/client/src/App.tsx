@@ -14,6 +14,7 @@ import Checkout from "@/pages/Checkout";
 import Auth from "@/pages/Auth";
 import Profile from "@/pages/Profile";
 import Admin from "@/pages/Admin";
+import VerifyEmail from "@/pages/VerifyEmail";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -28,6 +29,7 @@ function Router() {
           <Route path="/cart" component={Cart} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/auth" component={Auth} />
+          <Route path="/verify-email" component={VerifyEmail} />
           <Route path="/profile" component={Profile} />
           <Route path="/admin" component={Admin} />
           <Route component={NotFound} />
