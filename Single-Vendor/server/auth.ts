@@ -17,6 +17,8 @@ export const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+import crypto from "crypto";
+
 export function setupAuth(app: Express) {
   const sessionSettings: session.SessionOptions = {
     secret: process.env.SESSION_SECRET || "supersecretkey",
@@ -105,13 +107,20 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Username already exists" });
       }
 
+      const verificationToken = crypto.randomBytes(32).toString("hex");
       const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
       const user = await storage.createUser({
         username,
         email,
         password: hashedPassword,
         isAdmin: false,
+        isVerified: false,
+        verificationToken,
       });
+
+      // Send verification email (logic will be in routes or a utility)
+      // For now, we'll log it for development
+      console.log(`Verification token for ${email}: ${verificationToken}`);
 
       req.login(user, (err) => {
         if (err) return next(err);
