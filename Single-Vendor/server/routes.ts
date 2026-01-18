@@ -32,11 +32,11 @@ export async function registerRoutes(
   // Auth Extras
   app.post("/api/verify-email", async (req, res) => {
     const { token } = req.body;
-    const [user] = await storage.getUserByToken(token, "verification"); // Need to implement helper or query directly
+    const user = await storage.getUserByToken(token, "verification");
     if (!user) return res.status(400).json({ message: "Invalid or expired token" });
 
     await storage.updateUser(user.id, { isVerified: true, verificationToken: null });
-    res.json({ message: "Email verified successfully" });
+    res.json({ message: "Email verified successfully. You can now log in." });
   });
 
   app.post("/api/forgot-password", async (req, res) => {
