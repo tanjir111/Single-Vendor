@@ -1,6 +1,5 @@
 import * as client from "openid-client";
 import { Strategy, type VerifyFunction } from "openid-client/passport";
-
 import passport from "passport";
 import session from "express-session";
 import type { Express, RequestHandler } from "express";
@@ -34,7 +33,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === "production",
       maxAge: sessionTtl,
     },
   });
@@ -48,16 +47,6 @@ function updateUserSession(
   user.access_token = tokens.access_token;
   user.refresh_token = tokens.refresh_token;
   user.expires_at = user.claims?.exp;
-}
-
-async function upsertUser(claims: any) {
-  await authStorage.upsertUser({
-    id: claims["sub"],
-    email: claims["email"],
-    firstName: claims["first_name"],
-    lastName: claims["last_name"],
-    profileImageUrl: claims["profile_image_url"],
-  });
 }
 
 export async function setupAuth(app: Express) {
@@ -91,10 +80,8 @@ export async function setupAuth(app: Express) {
     }
   };
 
-  // Keep track of registered strategies
   const registeredStrategies = new Set<string>();
 
-  // Helper function to ensure strategy exists for a domain
   const ensureStrategy = (domain: string) => {
     const strategyName = `replitauth:${domain}`;
     if (!registeredStrategies.has(strategyName)) {
@@ -113,18 +100,15 @@ export async function setupAuth(app: Express) {
   };
 
   passport.serializeUser((user: any, cb) => {
-    // For local users, store the ID. For Replit users, store the whole object
-    // as it contains the claims needed for session persistence.
-    const sessionKey = user.id ? user.id : user;
-    cb(null, sessionKey);
+    cb(null, user.id || user);
   });
+
   passport.deserializeUser(async (id: any, cb) => {
     try {
       if (typeof id === 'number') {
         const user = await authStorage.getUser(id);
         return cb(null, user || null);
       }
-      // If it's the profile object from Replit Auth, return it as is
       cb(null, id);
     } catch (error) {
       cb(error);
@@ -167,7 +151,7 @@ export async function setupAuth(app: Express) {
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  if (!req.isAuthenticated() || !user?.expires_at) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
