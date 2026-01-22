@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { insertUserSchema } from "@shared/schema";
+import { Chrome } from "lucide-react";
 
 // Login Schema
 const loginSchema = z.object({
@@ -65,26 +66,47 @@ export default function Auth() {
     });
 
     return (
-      <form onSubmit={handleSubmit((data) => registerMutation.mutate(data))} className="space-y-4 py-4">
-        <div className="space-y-2">
-          <Label htmlFor="register-username">Username</Label>
-          <Input id="register-username" {...register("username")} />
-          {errors.username && <p className="text-sm text-destructive">{errors.username.message}</p>}
+      <div className="space-y-4">
+        <form onSubmit={handleSubmit((data) => registerMutation.mutate(data))} className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="register-username">Username</Label>
+            <Input id="register-username" {...register("username")} />
+            {errors.username && <p className="text-sm text-destructive">{errors.username.message}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="register-email">Email</Label>
+            <Input id="register-email" type="email" {...register("email")} />
+            {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="register-password">Password</Label>
+            <Input id="register-password" type="password" {...register("password")} />
+            {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+          </div>
+          <Button type="submit" className="w-full" disabled={registerMutation.isPending}>
+            {registerMutation.isPending ? "Creating account..." : "Create Account"}
+          </Button>
+        </form>
+
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="register-email">Email</Label>
-          <Input id="register-email" type="email" {...register("email")} />
-          {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="register-password">Password</Label>
-          <Input id="register-password" type="password" {...register("password")} />
-          {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
-        </div>
-        <Button type="submit" className="w-full" disabled={registerMutation.isPending}>
-          {registerMutation.isPending ? "Creating account..." : "Create Account"}
+
+        <Button 
+          variant="outline" 
+          type="button" 
+          className="w-full gap-2"
+          onClick={() => window.location.href = "/api/login"}
+        >
+          <Chrome className="h-4 w-4" />
+          Google
         </Button>
-      </form>
+      </div>
     );
   };
 

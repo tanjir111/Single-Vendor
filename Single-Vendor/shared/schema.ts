@@ -1,9 +1,21 @@
-import { pgTable, text, serial, integer, boolean, timestamp, numeric, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, numeric, jsonb, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 // === TABLE DEFINITIONS ===
+
+// Replit Auth Tables
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [sql`CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "sessions" ("expire")`]
+);
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -18,6 +30,11 @@ export const users = pgTable("users", {
   loginAttempts: integer("login_attempts").default(0).notNull(),
   lockUntil: timestamp("lock_until"),
   createdAt: timestamp("created_at").defaultNow(),
+  // Replit Auth fields
+  externalId: text("external_id").unique(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profileImageUrl: text("profile_image_url"),
 });
 
 export const categories = pgTable("categories", {

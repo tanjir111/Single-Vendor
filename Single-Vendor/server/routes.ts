@@ -7,12 +7,18 @@ import { z } from "zod";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 
+import { setupAuth as setupReplitAuth, registerAuthRoutes } from "./replit_integrations/auth";
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   // Setup Auth (Passport)
   setupAuth(app);
+  
+  // Setup Replit Auth (for Google login)
+  await setupReplitAuth(app);
+  registerAuthRoutes(app);
 
   // RBAC Middleware
   const isAdmin = (req: Request, res: Response, next: NextFunction) => {
