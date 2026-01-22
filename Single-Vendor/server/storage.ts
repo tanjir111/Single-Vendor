@@ -107,13 +107,40 @@ export class DatabaseStorage implements IStorage {
     await db.update(users).set(updates).where(eq(users.id, userId));
   }
 
-  async resetLoginAttempts(userId: number): Promise<void> {
-    await db.update(users).set({ loginAttempts: 0, lockUntil: null }).where(eq(users.id, userId));
-  }
+  async upsertUser(upsertUser: any): Promise<User> {
+    const [existing] = await db
+      .select()
+      .from(users)
+      .where(eq(users.externalId, upsertUser.externalId));
 
-  async updateUser(id: number, updates: Partial<User>): Promise<User> {
-    const [updated] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
-    return updated;
+    if (existing) {
+      const [updated] = await db
+        .update(users)
+        .set({
+          firstName: upsertUser.firstName,
+          lastName: upsertUser.lastName,
+          profileImageUrl: upsertUser.profileImageUrl,
+        })
+        .where(eq(users.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [newUser] = await db
+      .insert(users)
+      .values({
+        username: upsertUser.username,
+        email: upsertUser.email,
+        externalId: upsertUser.externalId,
+        firstName: upsertUser.firstName,
+        lastName: upsertUser.lastName,
+        profileImageUrl: upsertUser.profileImageUrl,
+        password: "", // No password for external auth
+        isAdmin: false,
+        isVerified: true,
+      })
+      .returning();
+    return newUser;
   }
 
   async getProducts(query?: { search?: string; categoryId?: string; sort?: string }): Promise<Product[]> {

@@ -72,10 +72,23 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
-    updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
-    verified(null, user);
+    const claims = tokens.claims();
+    try {
+      const user = await authStorage.upsertUser({
+        externalId: claims.sub,
+        username: (claims.email as string)?.split("@")[0] || claims.sub,
+        email: (claims.email as string) || `${claims.sub}@replit.user`,
+        firstName: (claims.first_name as string) || null,
+        lastName: (claims.last_name as string) || null,
+        profileImageUrl: (claims.profile_image_url as string) || null,
+      });
+      
+      const sessionUser: any = { ...user };
+      updateUserSession(sessionUser, tokens);
+      verified(null, sessionUser);
+    } catch (error) {
+      verified(error as Error);
+    }
   };
 
   // Keep track of registered strategies
@@ -99,8 +112,24 @@ export async function setupAuth(app: Express) {
     }
   };
 
-  passport.serializeUser((user: Express.User, cb) => cb(null, user));
-  passport.deserializeUser((user: Express.User, cb) => cb(null, user));
+  passport.serializeUser((user: any, cb) => {
+    // For local users, store the ID. For Replit users, store the whole object
+    // as it contains the claims needed for session persistence.
+    const sessionKey = user.id ? user.id : user;
+    cb(null, sessionKey);
+  });
+  passport.deserializeUser(async (id: any, cb) => {
+    try {
+      if (typeof id === 'number') {
+        const user = await authStorage.getUser(id);
+        return cb(null, user || null);
+      }
+      // If it's the profile object from Replit Auth, return it as is
+      cb(null, id);
+    } catch (error) {
+      cb(error);
+    }
+  });
 
   app.get("/api/login", (req, res, next) => {
     ensureStrategy(req.hostname);
@@ -112,9 +141,14 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/callback", (req, res, next) => {
     ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
+    passport.authenticate(`replitauth:${req.hostname}`, (err: any, user: any) => {
+      if (err) return next(err);
+      if (!user) return res.redirect("/api/login");
+      
+      req.login(user, (loginErr) => {
+        if (loginErr) return next(loginErr);
+        res.redirect("/");
+      });
     })(req, res, next);
   });
 

@@ -68,14 +68,17 @@ export function setupAuth(app: Express) {
     }),
   );
 
-  passport.serializeUser((user, done) => {
-    done(null, (user as User).id);
+  passport.serializeUser((user: any, done) => {
+    done(null, user.id || user);
   });
 
-  passport.deserializeUser(async (id: number, done) => {
+  passport.deserializeUser(async (id: any, done) => {
     try {
-      const user = await storage.getUser(id);
-      done(null, user);
+      if (typeof id === 'number') {
+        const user = await storage.getUser(id);
+        return done(null, user || null);
+      }
+      done(null, id);
     } catch (err) {
       done(err);
     }
