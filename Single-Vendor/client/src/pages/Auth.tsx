@@ -42,21 +42,42 @@ export default function Auth() {
     });
 
     return (
-      <form onSubmit={handleSubmit((data) => loginMutation.mutate(data))} className="space-y-4 py-4">
-        <div className="space-y-2">
-          <Label htmlFor="login-username">Username</Label>
-          <Input id="login-username" {...register("username")} />
-          {errors.username && <p className="text-sm text-destructive">{errors.username.message}</p>}
+      <div className="space-y-4">
+        <form onSubmit={handleSubmit((data) => loginMutation.mutate(data))} className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="login-username">Username</Label>
+            <Input id="login-username" {...register("username")} />
+            {errors.username && <p className="text-sm text-destructive">{errors.username.message}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="login-password">Password</Label>
+            <Input id="login-password" type="password" {...register("password")} />
+            {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+          </div>
+          <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
+            {loginMutation.isPending ? "Logging in..." : "Login"}
+          </Button>
+        </form>
+
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="login-password">Password</Label>
-          <Input id="login-password" type="password" {...register("password")} />
-          {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
-        </div>
-        <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
-          {loginMutation.isPending ? "Logging in..." : "Login"}
+
+        <Button 
+          variant="outline" 
+          type="button" 
+          className="w-full gap-2"
+          onClick={() => window.location.href = "/api/login"}
+        >
+          <Chrome className="h-4 w-4" />
+          Google
         </Button>
-      </form>
+      </div>
     );
   };
 
