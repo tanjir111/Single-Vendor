@@ -136,7 +136,14 @@ export default function Auth() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-display">Welcome to Lumina</CardTitle>
-          <CardDescription>Login or create an account to continue shopping</CardDescription>
+          <CardDescription>
+            Login or create an account to continue shopping.
+            <div className="mt-2 p-2 bg-muted rounded-md text-xs text-left">
+              <p className="font-semibold mb-1">Admin Demo Credentials:</p>
+              <p>Username: <code className="bg-background px-1">admin</code></p>
+              <p>Password: <code className="bg-background px-1">password123</code></p>
+            </div>
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

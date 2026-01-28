@@ -80,7 +80,7 @@ export function NavBar() {
                 </DropdownMenuItem>
                 {user.isAdmin && (
                   <DropdownMenuItem asChild>
-                    <Link href="/admin">Admin Dashboard</Link>
+                    <Link href="/admin" className="font-semibold text-primary">Admin Dashboard</Link>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={() => logoutMutation.mutate()} className="text-destructive focus:text-destructive">
