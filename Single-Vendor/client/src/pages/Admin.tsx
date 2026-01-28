@@ -17,7 +17,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger 
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Trash2, Plus, Package, ShoppingCart } from "lucide-react";
+import { Trash2, Plus, Package, ShoppingCart, Users, Shield, ShieldOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -27,6 +27,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { api, buildUrl } from "@shared/routes";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { User } from "@shared/schema";
 
 export default function Admin() {
   const { user, isLoading: authLoading } = useAuth();
@@ -102,6 +106,9 @@ export default function Admin() {
             </TabsTrigger>
             <TabsTrigger value="orders">
               <ShoppingCart className="mr-2 h-4 w-4" /> Orders
+            </TabsTrigger>
+            <TabsTrigger value="admins">
+              <Users className="mr-2 h-4 w-4" /> Admins
             </TabsTrigger>
           </TabsList>
 
@@ -266,8 +273,76 @@ export default function Admin() {
               </Table>
             </div>
           </TabsContent>
+
+          <TabsContent value="admins">
+            <AdminManagement />
+          </TabsContent>
         </Tabs>
       </div>
+    </div>
+  );
+}
+
+function AdminManagement() {
+  const { toast } = useToast();
+  const { data: users, isLoading } = useQuery<User[]>({
+    queryKey: [api.admin.listUsers.path],
+  });
+
+  const toggleAdminMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      await apiRequest("POST", buildUrl(api.admin.toggleAdmin.path, { id: userId }));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      toast({ title: "Success", description: "Admin status updated" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  if (isLoading) return <div>Loading users...</div>;
+
+  return (
+    <div className="border rounded-md">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Username</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Role</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {users?.map((u) => (
+            <TableRow key={u.id}>
+              <TableCell className="font-medium">{u.username}</TableCell>
+              <TableCell>{u.email}</TableCell>
+              <TableCell>
+                <Badge variant={u.isAdmin ? "default" : "secondary"}>
+                  {u.isAdmin ? "Admin" : "User"}
+                </Badge>
+              </TableCell>
+              <TableCell className="text-right">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => toggleAdminMutation.mutate(u.id)}
+                  disabled={toggleAdminMutation.isPending}
+                >
+                  {u.isAdmin ? (
+                    <><ShieldOff className="mr-2 h-4 w-4" /> Revoke Admin</>
+                  ) : (
+                    <><Shield className="mr-2 h-4 w-4" /> Grant Admin</>
+                  )}
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }

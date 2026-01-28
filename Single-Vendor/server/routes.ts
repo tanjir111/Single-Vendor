@@ -243,6 +243,31 @@ export async function registerRoutes(
     res.json(updatedOrder);
   });
 
+  // Admin Management
+  app.get(api.admin.listUsers.path, isAdmin, async (req, res) => {
+    const users = await storage.getUsers();
+    // Sanitize
+    const sanitizedUsers = users.map(u => {
+      const { password, ...user } = u;
+      return user;
+    });
+    res.json(sanitizedUsers);
+  });
+
+  app.post(api.admin.toggleAdmin.path, isAdmin, async (req, res) => {
+    const userId = parseInt(req.params.id);
+    const user = await storage.getUser(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    
+    // Prevent self-demotion to ensure at least one admin exists
+    if (user.id === (req.user as any).id && user.isAdmin) {
+      return res.status(400).json({ message: "Cannot remove your own admin status" });
+    }
+
+    const updatedUser = await storage.updateUser(userId, { isAdmin: !user.isAdmin });
+    res.json(updatedUser);
+  });
+
   // Seed Data
   await seed().catch(console.error);
 

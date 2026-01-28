@@ -51,6 +51,9 @@ export interface IStorage {
   getOrder(id: number): Promise<(Order & { items: (OrderItem & { product: Product })[] }) | undefined>;
   getOrders(userId?: number): Promise<Order[]>; // If userId is null, return all (admin) or just recent? Admin gets all.
   updateOrderStatus(id: number, status: string): Promise<Order>;
+  
+  // Admin only
+  getUsers(): Promise<User[]>;
 
   sessionStore: session.Store;
 }
@@ -295,6 +298,10 @@ export class DatabaseStorage implements IStorage {
   async updateOrderStatus(id: number, status: string): Promise<Order> {
     const [updated] = await db.update(orders).set({ orderStatus: status }).where(eq(orders.id, id)).returning();
     return updated;
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
   }
 }
 
