@@ -320,19 +320,6 @@ async function seed() {
       stockQuantity: 999,
       productType: "digital",
     });
-    
-    // Additional Admin Account
-    const secondaryAdmin = await storage.getUserByUsername("staff_admin");
-    if (!secondaryAdmin) {
-      const hashedStaffPassword = await bcrypt.hash("staffPassword123", 10);
-      await storage.createUser({
-        username: "staff_admin",
-        email: "staff@example.com",
-        password: hashedStaffPassword,
-        isAdmin: true,
-      });
-      console.log("Created secondary admin: staff_admin");
-    }
     console.log("Seeding complete.");
   }
 }
