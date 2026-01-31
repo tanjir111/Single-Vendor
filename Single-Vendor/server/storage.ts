@@ -110,6 +110,15 @@ export class DatabaseStorage implements IStorage {
     await db.update(users).set(updates).where(eq(users.id, userId));
   }
 
+  async resetLoginAttempts(userId: number): Promise<void> {
+    await db.update(users).set({ loginAttempts: 0, lockUntil: null }).where(eq(users.id, userId));
+  }
+
+  async updateUser(id: number, updates: Partial<User>): Promise<User> {
+    const [updated] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
   async upsertUser(upsertUser: any): Promise<User> {
     const [existing] = await db
       .select()

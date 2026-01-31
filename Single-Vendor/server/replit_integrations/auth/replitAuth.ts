@@ -70,7 +70,7 @@ export async function setupAuth(app: Express) {
         firstName: (claims.first_name as string) || null,
         lastName: (claims.last_name as string) || null,
         profileImageUrl: (claims.profile_image_url as string) || null,
-      });
+      } as any);
       
       const sessionUser: any = { ...user };
       updateUserSession(sessionUser, tokens);

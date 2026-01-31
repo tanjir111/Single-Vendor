@@ -81,7 +81,7 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/login", loginLimiter, (req, res, next) => {
+  app.post("/api/login", (req, res, next) => {
     passport.authenticate("local", (err: any, user: User, info: any) => {
       if (err) return next(err);
       if (!user) {
