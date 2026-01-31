@@ -33,7 +33,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: false, // Set to false for development
       maxAge: sessionTtl,
     },
   });
@@ -100,16 +100,13 @@ export async function setupAuth(app: Express) {
   };
 
   passport.serializeUser((user: any, cb) => {
-    cb(null, user.id || user);
+    cb(null, user.id);
   });
 
   passport.deserializeUser(async (id: any, cb) => {
     try {
-      if (typeof id === 'number') {
-        const user = await authStorage.getUser(id);
-        return cb(null, user || null);
-      }
-      cb(null, id);
+      const user = await authStorage.getUser(id);
+      return cb(null, user || null);
     } catch (error) {
       cb(error);
     }

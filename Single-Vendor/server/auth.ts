@@ -28,7 +28,7 @@ export function setupAuth(app: Express) {
     rolling: true,
     cookie: {
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      secure: app.get("env") === "production",
+      secure: false, // Set to false for development to avoid session issues
       httpOnly: true,
       sameSite: "lax",
     }
@@ -69,16 +69,13 @@ export function setupAuth(app: Express) {
   );
 
   passport.serializeUser((user: any, done) => {
-    done(null, user.id || user);
+    done(null, user.id);
   });
 
   passport.deserializeUser(async (id: any, done) => {
     try {
-      if (typeof id === 'number') {
-        const user = await storage.getUser(id);
-        return done(null, user || null);
-      }
-      done(null, id);
+      const user = await storage.getUser(id);
+      return done(null, user || null);
     } catch (err) {
       done(err);
     }
