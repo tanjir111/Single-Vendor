@@ -20,7 +20,7 @@ class AuthStorage implements IAuthStorage {
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
-        target: users.id,
+        target: users.externalId,
         set: {
           ...userData,
           updatedAt: new Date(),
