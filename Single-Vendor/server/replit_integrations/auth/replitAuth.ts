@@ -61,8 +61,8 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const claims = tokens.claims();
     try {
+      const claims: any = tokens.claims();
       const user = await authStorage.upsertUser({
         externalId: claims.sub,
         username: (claims.email as string)?.split("@")[0] || claims.sub,
@@ -93,7 +93,7 @@ export async function setupAuth(app: Express) {
           callbackURL: `https://${domain}/api/callback`,
         },
         verify
-      );
+      ) as any;
       passport.use(strategy);
       registeredStrategies.add(strategyName);
     }
