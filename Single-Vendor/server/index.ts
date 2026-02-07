@@ -60,6 +60,15 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Validate critical env vars
+  const requiredEnvVars = ["DATABASE_URL", "SESSION_SECRET", "REPL_ID"];
+  for (const envVar of requiredEnvVars) {
+    if (!process.env[envVar]) {
+      console.error(`FATAL: Missing required environment variable: ${envVar}`);
+      process.exit(1);
+    }
+  }
+
   await registerRoutes(httpServer, app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

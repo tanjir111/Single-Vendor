@@ -31,10 +31,12 @@ export function getSession() {
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
+    name: "lumina.sid",
     cookie: {
       httpOnly: true,
-      secure: false, // Set to false for development
+      secure: process.env.NODE_ENV === "production",
       maxAge: sessionTtl,
+      sameSite: "lax",
     },
   });
 }
@@ -113,18 +115,23 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/login", (req, res, next) => {
-    ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    const domain = req.get("host") || req.hostname;
+    ensureStrategy(domain);
+    passport.authenticate(`replitauth:${domain}`, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     })(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
-    ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, (err: any, user: any) => {
-      if (err) return next(err);
-      if (!user) return res.redirect("/api/login");
+    const domain = req.get("host") || req.hostname;
+    ensureStrategy(domain);
+    passport.authenticate(`replitauth:${domain}`, (err: any, user: any) => {
+      if (err) {
+        console.error("Auth Callback Error:", err);
+        return res.redirect("/auth?error=auth_failed");
+      }
+      if (!user) return res.redirect("/auth?error=no_user");
       
       req.login(user, (loginErr) => {
         if (loginErr) return next(loginErr);
