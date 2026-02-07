@@ -1,0 +1,80 @@
+Act as a senior full-stack Node.js authentication engineer.
+
+My project currently uses Replit OIDC authentication for “Login/Register with Google”, which only works inside Replit and fails on localhost and production deployments.
+
+I want to completely replace the Replit-based Google authentication system with a real Google OAuth 2.0 login that works everywhere:
+
+* Replit
+* localhost
+* VPS/production
+* Render/Vercel
+* any external hosting
+
+Your tasks:
+
+1. Remove all Replit OIDC/Replit auth dependencies from the project.
+
+   * Remove replitAuth.ts
+   * Remove OpenID client Replit config
+   * Remove REPL_ID dependency
+   * Remove Replit session logic
+
+2. Implement real Google OAuth 2.0 using Passport.js or a secure modern alternative.
+
+   * Use Google OAuth client ID and client secret
+   * Use proper callback URL handling
+   * Make it work for both development and production
+
+3. Create proper auth routes:
+
+   * GET /auth/google → start login
+   * GET /auth/google/callback → handle callback
+   * Save user in database if not exists
+   * Log user in after successful auth
+   * Redirect to dashboard/home
+
+4. Database integration:
+
+   * If user logs in with Google first time → create account
+   * If already exists → login
+   * Store name, email, profile image, googleId
+   * Ensure no duplicate accounts
+
+5. Session handling:
+
+   * Use express-session with PostgreSQL session store
+   * Secure cookie config
+   * Persistent login session
+   * Works in production HTTPS
+
+6. Environment variables needed:
+
+   * GOOGLE_CLIENT_ID
+   * GOOGLE_CLIENT_SECRET
+   * SESSION_SECRET
+   * DATABASE_URL
+   * BASE_URL
+
+7. Frontend:
+
+   * Fix “Continue with Google” button
+   * Connect button to /auth/google
+   * Proper redirect after login
+
+8. Security:
+
+   * Prevent duplicate accounts
+   * Handle login errors
+   * Add try/catch and logs
+   * Production-ready configuration
+
+9. Output required:
+
+   * Updated backend code
+   * Updated routes
+   * Updated session config
+   * Env variable setup guide
+   * Google console setup guide
+   * How to test locally and production
+
+Make the Google login fully production-ready and working in all environments.
