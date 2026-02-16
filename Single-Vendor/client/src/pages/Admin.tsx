@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
-import { useProducts, useCreateProduct, useDeleteProduct } from "@/hooks/use-products";
+import { useProducts, useCreateProduct, useDeleteProduct, useCategories } from "@/hooks/use-products";
 import { useOrders, useUpdateOrderStatus } from "@/hooks/use-orders";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -37,6 +37,7 @@ export default function Admin() {
   const [, setLocation] = useLocation();
   const { data: products } = useProducts();
   const { data: orders } = useOrders(); 
+  const { data: categories } = useCategories();
   const deleteProduct = useDeleteProduct();
   const createProduct = useCreateProduct();
   const updateOrderStatus = useUpdateOrderStatus();
@@ -154,6 +155,27 @@ export default function Admin() {
                         <Label>Stock</Label>
                         <Input type="number" {...form.register("stockQuantity", { valueAsNumber: true })} />
                       </div>
+                      <div className="space-y-2">
+                        <Label>Category</Label>
+                        <Select 
+                          onValueChange={(value) => form.setValue("categoryId", parseInt(value))}
+                          defaultValue={form.getValues("categoryId")?.toString()}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select Category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {categories?.map((category) => (
+                              <SelectItem key={category.id} value={category.id.toString()}>
+                                {category.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
                       <div className="space-y-2">
                         <Label>Discount Price (Optional)</Label>
                         <Input type="number" step="0.01" {...form.register("discountPrice")} />
