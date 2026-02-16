@@ -1,12 +1,19 @@
-import { useProducts } from "@/hooks/use-products";
+import { useProducts, useCategories } from "@/hooks/use-products";
 import { ProductCard } from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { ArrowRight, Star } from "lucide-react";
 import { motion } from "framer-motion";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useState } from "react";
 
 export default function Home() {
-  const { data: products, isLoading } = useProducts({ sort: "newest" });
+  const [category, setCategory] = useState<string>("all");
+  const { data: products, isLoading } = useProducts({ 
+    sort: "newest",
+    categoryId: category === "all" ? undefined : category
+  });
+  const { data: categories } = useCategories();
 
   const featuredProducts = products?.slice(0, 4);
 
@@ -46,8 +53,61 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Featured Products */}
+      <section className="py-24 bg-secondary/30">
+        <div className="container px-4">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12">
+            <div>
+              <h2 className="text-3xl md:text-4xl font-display font-bold mb-2">Featured Products</h2>
+              <p className="text-muted-foreground">Curated selection for your modern home.</p>
+            </div>
+            <div className="flex items-center gap-4 w-full md:w-auto">
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger className="w-[180px] bg-background">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {categories?.map((c) => (
+                    <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button asChild variant="ghost" className="text-base group ml-auto">
+                <Link href="/products">
+                  View All <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="animate-pulse">
+                  <div className="aspect-[3/4] bg-muted mb-4 rounded-sm" />
+                  <div className="h-6 w-2/3 bg-muted mb-2 rounded-sm" />
+                  <div className="h-4 w-1/3 bg-muted rounded-sm" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {featuredProducts?.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+              {featuredProducts?.length === 0 && (
+                <div className="col-span-full text-center py-12">
+                  <p className="text-muted-foreground">No products found in this category.</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Categories / Values */}
-      <section className="py-24 bg-background">
+      <section className="py-24 bg-background border-y">
         <div className="container px-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12 text-center">
             <div className="flex flex-col items-center gap-4">
@@ -72,41 +132,6 @@ export default function Home() {
               <p className="text-muted-foreground text-balance">Global delivery options to bring exceptional design to your doorstep.</p>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="py-24 bg-secondary/30">
-        <div className="container px-4">
-          <div className="flex justify-between items-end mb-12">
-            <div>
-              <h2 className="text-3xl md:text-4xl font-display font-bold mb-2">New Arrivals</h2>
-              <p className="text-muted-foreground">Fresh from our design studio.</p>
-            </div>
-            <Button asChild variant="link" className="text-base group">
-              <Link href="/products">
-                View All <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </Link>
-            </Button>
-          </div>
-
-          {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="animate-pulse">
-                  <div className="aspect-[3/4] bg-muted mb-4 rounded-sm" />
-                  <div className="h-6 w-2/3 bg-muted mb-2 rounded-sm" />
-                  <div className="h-4 w-1/3 bg-muted rounded-sm" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {featuredProducts?.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          )}
         </div>
       </section>
 
