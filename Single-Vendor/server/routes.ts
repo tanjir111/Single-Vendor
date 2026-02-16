@@ -122,6 +122,17 @@ export async function registerRoutes(
     res.json(categories);
   });
 
+  app.post("/api/categories", isAdmin, async (req, res) => {
+    try {
+      const { name, slug } = req.body;
+      if (!name || !slug) return res.status(400).json({ message: "Name and slug are required" });
+      const category = await storage.createCategory({ name, slug });
+      res.status(201).json(category);
+    } catch (e) {
+      res.status(400).json(e);
+    }
+  });
+
   // Cart
   app.get(api.cart.get.path, async (req, res) => {
     const userId = (req.user as any)?.id;

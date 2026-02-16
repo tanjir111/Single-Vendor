@@ -105,6 +105,9 @@ export default function Admin() {
             <TabsTrigger value="products">
               <Package className="mr-2 h-4 w-4" /> Products
             </TabsTrigger>
+            <TabsTrigger value="categories">
+              <Package className="mr-2 h-4 w-4" /> Categories
+            </TabsTrigger>
             <TabsTrigger value="orders">
               <ShoppingCart className="mr-2 h-4 w-4" /> Orders
             </TabsTrigger>
@@ -231,6 +234,10 @@ export default function Admin() {
             </div>
           </TabsContent>
 
+          <TabsContent value="categories">
+            <CategoryManagement />
+          </TabsContent>
+
           <TabsContent value="orders">
             <div className="flex justify-end mb-4">
               <div className="flex items-center gap-2">
@@ -300,6 +307,89 @@ export default function Admin() {
             <AdminManagement />
           </TabsContent>
         </Tabs>
+      </div>
+    </div>
+  );
+}
+
+function CategoryManagement() {
+  const { toast } = useToast();
+  const { data: categories, isLoading } = useCategories();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [name, setName] = useState("");
+
+  const createCategoryMutation = useMutation({
+    mutationFn: async (categoryName: string) => {
+      const res = await apiRequest("POST", "/api/categories", { 
+        name: categoryName,
+        slug: categoryName.toLowerCase().replace(/ /g, '-')
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
+      toast({ title: "Success", description: "Category created successfully" });
+      setIsDialogOpen(false);
+      setName("");
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  if (isLoading) return <div>Loading categories...</div>;
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4">
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button><Plus className="mr-2 h-4 w-4" /> Add Category</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New Category</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Category Name</Label>
+                <Input 
+                  value={name} 
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Home Decor"
+                />
+              </div>
+              <Button 
+                onClick={() => createCategoryMutation.mutate(name)} 
+                className="w-full"
+                disabled={!name || createCategoryMutation.isPending}
+              >
+                {createCategoryMutation.isPending ? "Creating..." : "Create Category"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="border rounded-md">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>ID</TableHead>
+              <TableHead>Name</TableHead>
+              <TableHead>Slug</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {categories?.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell>{c.id}</TableCell>
+                <TableCell className="font-medium">{c.name}</TableCell>
+                <TableCell>{c.slug}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
